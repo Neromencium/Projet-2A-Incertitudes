@@ -12,7 +12,7 @@ set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 
 # Le répertoire dans lequel sont mis les exécutables
-set( CMAKE_RUNTIME_OUTPUT_DIRECTORY "/build" )
+set( CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}" )
 
 # Passage des warnings au compilateur C++ hôte uniquement (compatible nvcc)
 add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall>)
