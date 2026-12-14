@@ -1,64 +1,73 @@
 ##################
 # Début de l'en-tête.
-# Normalement, vous n'aurez jamais rien à modifier dans cette partie.
-cmake_minimum_required( VERSION 3.5 ) # For older versions
-#cmake_minimum_required( VERSION 4.0 )
+cmake_minimum_required( VERSION 3.16 ) # Minimum 3.16 requis pour FetchContent + CUDA moderne
 
-project( EMM7_PROG1_TP3 VERSION 2026 )
+project( SAINT_VENANT_GPU VERSION 2026 LANGUAGES CXX CUDA )
 
-set(CMAKE_CXX_STANDARD 17)       # C++17
-set(CMAKE_CXX_STANDARD_REQUIRED ON)  # Enforce standard
-set(CMAKE_CXX_EXTENSIONS OFF)      # Disable compiler extensions (e.g., GNU extensions)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-set( LIBRARY_PATH_EIGEN "~/libraries/eigen/" )
-set( LIBRARY_PATH_TOML "~/libraries/toml/" )
+set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 
 # Le répertoire dans lequel sont mis les exécutables
-set( CMAKE_RUNTIME_OUTPUT_DIRECTORY "build/" )
+set( CMAKE_RUNTIME_OUTPUT_DIRECTORY "/build" )
 
-# Spécifie les options passées au compilateur. Ici : l'optimisation du code binaire et les warnings.
-set( CMAKE_CXX_FLAGS "-Wall" )
-# set( CMAKE_CXX_FLAGS_DEBUG "-g" ) # Les paramètres par défaut en "debug": décommentez si vous voulez les changer
-# set( CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG" ) # Les paramètres par défaut en "release": décommentez si vous voulez les changer
+# Passage des warnings au compilateur C++ hôte uniquement (compatible nvcc)
+add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall>)
+add_compile_options($<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall>)
 
-# Options diverses de Cmake, à ne pas modifier.
 set( CMAKE_SKIP_INSTALL_RULES True )
-
 # Fin de l'en-tête
+##################
+
+##################
+# Téléchargement automatique des dépendances (Kokkos & TOML)
+include(FetchContent)
+
+# 1. Configuration des options Kokkos avant de le télécharger
+set(Kokkos_ENABLE_CUDA ON CACHE BOOL "" FORCE)
+set(Kokkos_ENABLE_CUDA_LAMBDA ON CACHE BOOL "" FORCE)
+# Sur Colab (T4), passez -DKokkos_ARCH_TURING75=ON dans la ligne de commande cmake
+
+FetchContent_Declare(
+  Kokkos
+  GIT_REPOSITORY https://github.com
+  GIT_TAG 4.4.01
+  GIT_SHALLOW TRUE
+)
+
+# 2. Bibliothèque TOML (toml11 : #include <toml.hpp>)
+FetchContent_Declare(
+  toml11
+  GIT_REPOSITORY https://github.com
+  GIT_TAG v4.2.0
+  GIT_SHALLOW TRUE
+)
+
+FetchContent_MakeAvailable(Kokkos toml11)
 ##################
 
 ##################
 # Options spécifiques à ce projet.
 
-# Décommentez la ligne que vous souhaitez, puis recompilez.
-set( CMAKE_BUILD_TYPE "Debug" )
-# set( CMAKE_BUILD_TYPE "Release" )
+if(NOT CMAKE_BUILD_TYPE)
+  set( CMAKE_BUILD_TYPE "Release" ) # Release conseillé pour le GPU
+endif()
 
-# Nom de l'exécutable qui sera créé dans le répertoire "build/".
-# Nous ajoutons "Debug" ou "Release" au nom de l'exécutable afin de facilement les différencier.
-# N'oubliez pas d'exécuter le fichier binaire correspondant que vous souhaitez !
-set( TARGET_NAME "tp3_ode_${CMAKE_BUILD_TYPE}" )
+set( TARGET_NAME "saint_venant_${CMAKE_BUILD_TYPE}" )
 
-# Recherche automatique de tous les fichiers '.cpp' du répertoire. => PROJECT_COMPILATION_FILE_LIST
-FILE( GLOB PROJECT_COMPILATION_FILE_LIST "src/*.cpp" )
-# Ou bien : liste *exhaustive* des fichiers à compiler.
-# set( PROJECT_COMPILATION_FILE_LIST src/main.cpp src/Parameters.cpp src/OdeSystem.cpp src/TimeScheme.cpp )
+# Recherche automatique des fichiers '.cpp' et '.cu' dans src/
+file( GLOB PROJECT_COMPILATION_FILE_LIST "src/*.cpp" "src/*.cu" )
 
-# Précise que l'exécutable sera à assembler avec ces fichiers compilés.
 add_executable( ${TARGET_NAME} ${PROJECT_COMPILATION_FILE_LIST} )
 
-# Ajoute les répertoires des bibliothèques liées, ici Eigen et toML.
-target_include_directories( ${TARGET_NAME} PUBLIC "${LIBRARY_PATH_EIGEN}" "${LIBRARY_PATH_TOML}" )
+# Ajoute les répertoires d'en-têtes locaux si vous avez un dossier include/
+target_include_directories( ${TARGET_NAME} PUBLIC "include" )
+
+# Liaison avec Kokkos et toml11
+target_link_libraries( ${TARGET_NAME} PUBLIC Kokkos::kokkos toml11::toml11 )
 
 # Fin des options spécifiques à ce projet.
 ##################
-
-#################
-## Rappels et notes
-#
-# - Pour générer le fichier 'Makefile', lancez "cmake .".
-# - Pour compiler votre code, lancez simplement "make".
-# - Pour compiler votre code sur plusieurs process en parallèle, lancez "make -j 2" (pour 2 process, ou plus !).
-# - Pour voir en détail les commandes de compilations qu'exécute "make", lancez "make VERBOSE=1".
-# - Pour nettoyer votre répertoire de compilation, lancez "make clean".
-#################
