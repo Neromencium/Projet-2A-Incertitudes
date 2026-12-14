@@ -1,0 +1,8 @@
+### Rupture de barrage : 2 m d'eau à gauche, 1 m à droite
+test = "rupture_barrage"
+t_final = 0.1
+Lx = 2.0           # domaine [-1, 1]
+dx = 0.005         # 400 mailles
+cfl = 0.5
+output = "results/rupture_barrage.dat"
+mode = "integration"

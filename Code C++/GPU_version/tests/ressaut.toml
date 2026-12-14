@@ -1,0 +1,8 @@
+### Ressaut hydraulique : il doit rester en place
+test = "ressaut"
+t_final = 5.0
+Lx = 20.0          # domaine [-10, 10]
+dx = 0.05          # 400 mailles
+cfl = 0.5
+output = "results/ressaut.dat"
+mode = "integration"

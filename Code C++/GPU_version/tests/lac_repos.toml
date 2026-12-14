@@ -1,0 +1,8 @@
+### Lac au repos au-dessus d'une bosse : l'eau doit rester immobile
+test = "lac_repos"
+t_final = 2.0
+Lx = 1.0           # domaine [-0.5, 0.5]
+dx = 0.005         # 200 mailles
+cfl = 0.5
+output = "results/lac_repos.dat"
+mode = "integration"
